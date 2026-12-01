@@ -4,7 +4,7 @@ import { formatINR, formatDate, monthKey } from "@/lib/sdlUtils";
 import NeuInput from "@/components/NeuInput";
 import { TrendingUp, HandCoins, PiggyBank, Plus, X, Loader2, Calendar, Coins, Wallet, ChevronDown, AlertCircle, ArrowUpRight, Download } from "lucide-react";
 import { cachedAggregate, invalidateAggregate } from "@/lib/aggregateCache";
-import InvestmentStrategy from "@/components/admin/InvestmentStrategy";
+import SipCalculator from "@/components/admin/SipCalculator";
 import AdminDownloads from "@/components/admin/AdminDownloads";
 import MonthlyTarget from "@/components/admin/MonthlyTarget";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid } from "recharts";
@@ -184,8 +184,8 @@ export default function AdminDashboard() {
       {/* Monthly distribution target */}
       <MonthlyTarget monthly={monthly} allMonths={allMonths} />
 
-      {/* Investment strategy calculator */}
-      <InvestmentStrategy />
+      {/* Monthly compounding SIP calculator */}
+      <SipCalculator />
 
       {/* Month selector */}
       <div className="neu-card p-4">

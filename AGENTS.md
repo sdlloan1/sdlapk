@@ -52,7 +52,7 @@ npx skills add base44/skills
 - Since the app update of 2026-11-12 the modal also writes `AppDownload` itself when it has a signed-in `user` (`platform` android/ios), which the entity RLS now allows for `data.user_id === user.id`; visitors without a session still go through `trackDownload`, and the entity's `platform` enum carries `pwa` for the web build.
 - These are new backend artifacts: in a preview that predates their deployment the function calls answer 404 and the tables do not exist, so the dashboard shows zeros until the app's backend has them. Play Store installs are not counted here — Play Console owns those.
 - Since the 2026-11-13 export the app also records device + IP location on each app open (`AppVisit`, written in `UserAppShell`) and on each download (`AppDownload`), through `src/lib/deviceInfo.js` (user-agent parsing + `https://ipwho.is` for city/region/country, never blocking). Admin → Overview → **Total Downloads** opens `src/components/admin/AdminDownloads.jsx`, the drill-down for traffic, download clicks, installed-app users, devices and locations.
-- The app update popup (`AppUpdatePrompt`) only shows for users who run the installed app (`app_installed`, set on download and on install) and only when `app_version` is not already the published version; `sendAppUpdate` counts just those users (`sent_count`).
+- App updates are mandatory: `src/components/ForceUpdateGate.jsx` wraps the customer shell and the admin panel and, inside the installed app only, locks the screen while the published `AppUpdate.version` is newer than `APP_VERSION` (`src/lib/appVersion.js`). Once the user installs that build there is no popup at all. `APP_VERSION` must stay equal to `versionName` in `android/app/build.gradle`; publish the same version in Admin → App Update after uploading the new APKs, otherwise everyone on the older build is locked out. `sendAppUpdate` counts app users (`sent_count`).
 - `VITE_APP_TRAFFIC_ENABLED` (default on) controls the beacons and the dashboard reads. The sandbox compose sets it to `false`, because the hosted backend does not have the new entities/functions yet and every beacon would otherwise 404 on each page load; unset (the published build), tracking runs as designed.
 
 ## Downloads page
@@ -78,6 +78,12 @@ npx skills add base44/skills
 - Exports point images at `https://media.base44.com/...` (`SDL_LOGO` in `sdlUtils.js`/`qrBranded.js`, `TermsModal`, `AdminSettings`, `Onboarding`, `NeuAuthLayout`). Keep the local `` `${import.meta.env.BASE_URL}logo.png` `` versions — that is the protected logo, and it is the only image source the APK build can bundle.
 - The `shubhdhanlakshmi-beta-version2` export was diffed against this repo: identical component bodies, only the export format (`import { base44 }` instead of the `globalThis.__B44_DB__` stub) and the remote logo URLs differ. Do not "apply" it file-by-file without checking for a real feature delta — it would only revert the logo, the fixed brand name and the local adaptation layer.
 - `base44/entities/AppDownload.jsonc` is a union: the export's `user_name` plus this repo's `file_name`, `referrer`, `source`, `user_agent` that `trackDownload` writes.
+
+## Mobile OTP verification
+
+- `User.mobile_verified` gates the customer app: `PhoneVerifyGate` renders instead of the dashboard until the signed-in user verifies their number, and `KycOnboarding` step 1 requires the same OTP before KYC can be submitted. Admins can force a user through it again with "Mark Unverified" in Admin → Users → profile.
+- Codes are sent by `sendPhoneOtp` and checked by `verifyPhoneOtp` (hashed, 10-minute expiry, 3 sends per day). `PhoneOtp` is service-role only. `sendTestOtp` is the admin test button in Admin → Settings → Config.
+- `base44/shared/sms.ts` picks the gateway from `AppSettings.otp_gateway`: Fast2SMS and Renflair send an SMS, 2Factor places a voice call (its SMS route is DLT-blocked). The keys are platform secrets — `FAST2SMS_API_KEY`, `TWO_FACTOR_API_KEY`, `RENFLAIR_API_KEY` — and without the key of the selected gateway the OTP cannot be sent, so users stay locked out. SMS is OTP only: app messages and reminders are not texted (`sendSmsNotification` answers `skipped`).
 
 ## KYC submission
 

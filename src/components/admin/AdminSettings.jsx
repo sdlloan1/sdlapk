@@ -3,6 +3,7 @@ import { base44 } from "@/api/base44Client";
 import NeuInput from "@/components/NeuInput";
 import { Settings, Save, Loader2, ScrollText, FileText, Mail, Shield, Info, CreditCard, Smartphone, Bell } from "lucide-react";
 import AgreementStyleEditor from "@/components/admin/AgreementStyleEditor";
+import OtpGatewayCard from "@/components/admin/OtpGatewayCard";
 
 export default function AdminSettings() {
   const [settings, setSettings] = useState(null);
@@ -115,6 +116,7 @@ export default function AdminSettings() {
 
       {tab === "config" && (
         <div className="space-y-4">
+          <OtpGatewayCard settings={settings} update={update} />
           <div className="neu-card p-4">
             <label className="block text-xs font-medium text-slate-500 mb-2 ml-1">Shareable App Domain</label>
             <NeuInput value={settings.shareable_domain} onChange={(e) => update("shareable_domain", e.target.value)} placeholder="shubhdhanlakshmi.com" />

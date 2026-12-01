@@ -46,11 +46,12 @@ export default async function (req) {
     const user = await base44.auth
       .me()
       .catch((e) => (e.status === 401 ? null : Promise.reject(e)));
-    if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
-    if (user.role !== "admin") return Response.json({ error: "Forbidden" }, { status: 403 });
+    // The daily automation runs without a signed-in user; direct calls must be admin.
+    if (user && user.role !== "admin") return Response.json({ error: "Forbidden" }, { status: 403 });
 
     const body = await req.json().catch(() => ({}));
-    const force = body?.force === true;
+    // Only an admin may force a run outside the 8–10:59 AM IST window.
+    const force = body?.force === true && user?.role === "admin";
     const dryRun = body?.dryRun === true;
 
     const settingsList = await base44.asServiceRole.entities.AppSettings.list();
@@ -58,6 +59,12 @@ export default async function (req) {
     const websiteUrl = (settings.reminder_website_url || DEFAULT_WEBSITE).trim();
     const emailEnabled = settings.reminder_email_enabled !== false;
     const overdueRate = Number(settings.overdue_daily_rate) || 1;
+
+    // Reminders are kept for 24 hours only — cleared here on every run.
+    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    await base44.asServiceRole.entities.RepaymentReminder
+      .deleteMany({ created_date: { $lt: cutoff } })
+      .catch(() => {});
 
     const today = istToday();
     const hour = istHour();

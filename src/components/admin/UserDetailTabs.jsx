@@ -8,7 +8,7 @@ import { logWhatsApp } from "@/lib/logWhatsApp";
 import {
   CheckCircle2, XCircle, Pause, Play, X, TrendingUp, FileImage,
   User, Mail, Phone, CreditCard, Wallet, CalendarDays, Users, MapPin,
-  ArrowDownLeft, ArrowUpRight, Gift, Edit3, Save, Loader2, Plus, ShieldAlert
+  ArrowDownLeft, ArrowUpRight, Gift, Edit3, Save, Loader2, Plus, ShieldAlert, ShieldCheck
 } from "lucide-react";
 
 export default function UserDetailTabs({ user, onClose, onUpdated }) {
@@ -74,6 +74,12 @@ export default function UserDetailTabs({ user, onClose, onUpdated }) {
       await base44.entities.User.update(user.id, data);
       onUpdated();
     } catch (e) { alert("Failed"); } finally { setLoading(false); }
+  };
+
+  // Forces only this user through the OTP mobile verification again.
+  const markUnverified = async () => {
+    if (!window.confirm(`Require ${user.display_name || user.full_name || user.email} to verify their mobile number again?`)) return;
+    await update({ mobile_verified: false });
   };
 
   const kycDone = async () => {
@@ -204,6 +210,24 @@ export default function UserDetailTabs({ user, onClose, onUpdated }) {
               <DetailRow icon={CheckCircle2} label="Status" value={`${user.kyc_status} / ${user.account_status}`} />
               <DetailRow icon={ShieldAlert} label="KYC Attempts Today" value={user.kyc_attempt_date === todayStr ? String(user.kyc_attempt_count || 0) : "0"} />
               <DetailRow icon={ShieldAlert} label="KYC Blocked Until" value={user.kyc_blocked_until || "-"} />
+              <DetailRow icon={ShieldCheck} label="Mobile Verified" value={user.mobile_verified === true ? "Yes" : "No"} />
+            </div>
+
+            <div className="neu-inset rounded-2xl p-4 space-y-2">
+              <p className="text-xs font-semibold text-slate-600 flex items-center gap-1">
+                <ShieldCheck className="w-3.5 h-3.5 text-sdl-orange" /> Mobile Verification
+              </p>
+              {user.mobile_verified === true ? (
+                <>
+                  <p className="text-[10px] text-slate-400">Marking this user unverified locks the app for them until they verify their mobile number again with a new OTP. Other users are not affected.</p>
+                  <button onClick={markUnverified} disabled={loading}
+                    className="bg-sdl-red h-10 w-full rounded-xl text-white text-xs font-semibold flex items-center justify-center gap-1 disabled:opacity-50">
+                    {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <><ShieldAlert className="w-3.5 h-3.5" /> Mark Unverified</>}
+                  </button>
+                </>
+              ) : (
+                <p className="text-[10px] text-slate-400">This user's mobile number is not verified. They must verify it with an OTP before they can use the app.</p>
+              )}
             </div>
 
             <div className="neu-inset rounded-2xl p-4 space-y-2">

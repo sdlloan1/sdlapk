@@ -139,6 +139,28 @@
       "type": "number",
       "default": 3
     },
+    "sms_only_otp": {
+      "type": "boolean",
+      "default": false
+    },
+    "sms_reminders_enabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "otp_gateway": {
+      "type": "string",
+      "enum": [
+        "fast2sms",
+        "2factor",
+        "renflair"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "green"
+      ],
+      "default": "fast2sms"
+    },
     "lender_name": {
       "type": "string",
       "default": "Subrato Das"

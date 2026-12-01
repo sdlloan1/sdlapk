@@ -7,6 +7,7 @@ import {
   Users, ArrowRight, ArrowLeft, CheckCircle2, Loader2, XCircle
 } from "lucide-react";
 import AddressFields from "@/components/AddressFields";
+import PhoneVerify from "@/components/PhoneVerify";
 import { useNavigate } from "react-router-dom";
 import { logoutToLogin } from "@/lib/logout";
 
@@ -85,6 +86,7 @@ export default function KycOnboarding({ user, onComplete }) {
   // Step 1
   const [fullName, setFullName] = useState(draft.fullName || "");
   const [mobile, setMobile] = useState("");
+  const [mobileVerified, setMobileVerified] = useState(false);
   const [pan, setPan] = useState("");
   const [email, setEmail] = useState(user.email || "");
   // Step 2
@@ -112,6 +114,7 @@ export default function KycOnboarding({ user, onComplete }) {
   const validateStep1 = async () => {
     if (!fullName.trim()) return "Please enter your full name.";
     if (!/^\d{10}$/.test(mobile)) return "Mobile number must be exactly 10 digits.";
+    if (!mobileVerified) return "Please verify your mobile number with the OTP first.";
     const panUpper = pan.toUpperCase();
     if (!/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(panUpper)) return "Invalid PAN format.";
     if (email.trim().toLowerCase() !== (user.email || "").toLowerCase()) return "Email cannot be changed. Please use the email ID you registered with.";
@@ -258,7 +261,10 @@ export default function KycOnboarding({ user, onComplete }) {
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-500 mb-2 ml-1">Mobile Number (10 digits)</label>
-                <NeuInput icon={Phone} type="tel" maxLength={10} placeholder="9876543210" value={mobile} onChange={(e) => setMobile(e.target.value.replace(/\D/g, ""))} />
+                <NeuInput icon={Phone} type="tel" maxLength={10} placeholder="9876543210" value={mobile} onChange={(e) => { setMobile(e.target.value.replace(/\D/g, "")); setMobileVerified(false); }} />
+                <div className="mt-2">
+                  <PhoneVerify mobile={mobile} verified={mobileVerified} onVerified={() => setMobileVerified(true)} />
+                </div>
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-500 mb-2 ml-1">PAN Number</label>

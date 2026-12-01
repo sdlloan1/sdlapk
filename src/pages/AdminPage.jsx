@@ -5,6 +5,7 @@ import NeuAppLoader from "@/components/NeuAppLoader";
 import NeuButton from "@/components/NeuButton";
 import { ShieldAlert } from "lucide-react";
 import Admin from "@/pages/Admin";
+import ForceUpdateGate from "@/components/ForceUpdateGate";
 
 export default function AdminPage({ adminOnly = false }) {
   const { user, checkUserAuth, logout } = useAuth();
@@ -29,5 +30,9 @@ export default function AdminPage({ adminOnly = false }) {
     );
   }
 
-  return <Admin user={user} onUserUpdate={checkUserAuth} />;
+  return (
+    <ForceUpdateGate>
+      <Admin user={user} onUserUpdate={checkUserAuth} />
+    </ForceUpdateGate>
+  );
 }

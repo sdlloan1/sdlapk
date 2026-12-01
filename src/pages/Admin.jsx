@@ -15,10 +15,9 @@ import AdminSettings from "@/components/admin/AdminSettings";
 import AdminPartners from "@/components/admin/AdminPartners";
 import AdminMessages from "@/components/admin/AdminMessages";
 import AdminEmailFlows from "@/components/admin/AdminEmailFlows";
-import AdminReminders from "@/components/admin/AdminReminders";
 import AdminTraffic from "@/components/admin/AdminTraffic";
 import AdminAppUpdate from "@/components/admin/AdminAppUpdate";
-import { LayoutDashboard, Users, HandCoins, Wallet, MessageSquare, MessageCircle, UsersRound, Settings, LogOut, Handshake, Mail, Bell, Activity, Smartphone } from "lucide-react";
+import { LayoutDashboard, Users, HandCoins, Wallet, MessageSquare, MessageCircle, UsersRound, Settings, LogOut, Handshake, Mail, Activity, Smartphone } from "lucide-react";
 
 const tabs = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -28,7 +27,6 @@ const tabs = [
   { id: "wallets", label: "Wallets", icon: Wallet },
   { id: "tickets", label: "Tickets", icon: MessageSquare },
   { id: "messages", label: "Messages", icon: MessageCircle },
-  { id: "reminders", label: "Reminders", icon: Bell },
   { id: "emails", label: "Email Flows", icon: Mail },
   { id: "traffic", label: "App Traffic", icon: Activity },
   { id: "appupdate", label: "App Update", icon: Smartphone },
@@ -114,7 +112,6 @@ export default function Admin({ user }) {
         {tab === "wallets" && <AdminWallets />}
         {tab === "tickets" && <AdminTickets />}
         {tab === "messages" && <AdminMessages />}
-        {tab === "reminders" && <AdminReminders />}
         {tab === "emails" && <AdminEmailFlows />}
         {tab === "traffic" && <AdminTraffic />}
         {tab === "appupdate" && <AdminAppUpdate />}

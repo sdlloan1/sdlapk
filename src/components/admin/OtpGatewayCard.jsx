@@ -1,0 +1,93 @@
+import { base44 } from "@/api/base44Client";
+import React, { useState } from "react";
+
+import NeuInput from "@/components/NeuInput";
+import { Loader2, Send, CheckCircle2, AlertCircle } from "lucide-react";
+
+const GATEWAYS = [
+  { id: "fast2sms", label: "Fast2SMS", note: "SMS" },
+  { id: "2factor", label: "2Factor", note: "Voice call" },
+  { id: "renflair", label: "Renflair", note: "SMS" },
+];
+
+export default function OtpGatewayCard({ settings, update }) {
+  const gateway = ["2factor", "renflair"].includes(settings.otp_gateway) ? settings.otp_gateway : "fast2sms";
+  const [mobile, setMobile] = useState("");
+  const [sending, setSending] = useState(false);
+  const [result, setResult] = useState(null);
+
+  const sendTest = async () => {
+    setSending(true);
+    setResult(null);
+    try {
+      const res = await base44.functions.invoke("sendTestOtp", { mobile, gateway });
+      const data = res.data || {};
+      if (data.error) {
+        setResult({ ok: false, message: data.error });
+      } else {
+        const picked = GATEWAYS.find((g) => g.id === data.gateway) || GATEWAYS[0];
+        setResult({
+          ok: true,
+          message: `Test OTP sent to ${data.mobile} via ${picked.label} (${picked.note.toLowerCase()}).`,
+          detail: data.detail ? `${picked.label} reply: ${data.detail}` : "",
+        });
+      }
+    } catch (e) {
+      setResult({ ok: false, message: e?.response?.data?.error || "Could not send the test OTP." });
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <div className="neu-card p-4 space-y-3">
+      <div>
+        <p className="text-sm font-semibold text-slate-700">OTP Gateway</p>
+        <p className="text-xs text-slate-500 mt-1">Choose which provider sends mobile verification codes. Save settings to apply.</p>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2">
+        {GATEWAYS.map((g) => (
+          <button
+            key={g.id}
+            onClick={() => update("otp_gateway", g.id)}
+            className={`h-14 rounded-xl text-xs font-semibold flex flex-col items-center justify-center gap-0.5 ${gateway === g.id ? "sdl-gradient text-white shadow-lg" : "neu-btn text-slate-500"}`}
+          >
+            <span>{g.label}</span>
+            <span className={`text-[9px] font-normal ${gateway === g.id ? "text-white/80" : "text-slate-400"}`}>{g.note}</span>
+          </button>
+        ))}
+      </div>
+
+      <p className="text-[10px] text-slate-400">
+        2Factor delivers the code as an automated voice call (its SMS route is blocked by DLT). Fast2SMS and Renflair send the code as an SMS.
+      </p>
+
+      <div className="neu-inset-sm rounded-xl p-3 space-y-2">
+        <p className="text-xs font-semibold text-slate-600">Send Test OTP</p>
+        <NeuInput
+          value={mobile}
+          onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
+          placeholder="10-digit mobile number"
+          inputMode="numeric"
+        />
+        <button
+          onClick={sendTest}
+          disabled={sending || mobile.length !== 10}
+          className="sdl-gradient h-11 w-full rounded-xl text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-lg disabled:opacity-50"
+        >
+          {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />} Send Test OTP
+        </button>
+        {result && (
+          <div className="space-y-1">
+            <p className={`text-[11px] flex items-start gap-1 ${result.ok ? "text-sdl-green" : "text-sdl-red"}`}>
+              {result.ok ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" /> : <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />}
+              {result.message}
+            </p>
+            {result.detail && <p className="text-[10px] text-slate-400 break-words">{result.detail}</p>}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
