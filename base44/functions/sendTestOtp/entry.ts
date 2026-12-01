@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { sendOtpCode, otpGatewayFrom, normalizeMobile } from "../../shared/sms.ts";
+import { sendOtpCode, otpGatewayFrom, smsKeysFrom, normalizeMobile } from "../../shared/sms.ts";
 
 // Admin-only: sends a real test OTP to any number through the chosen gateway.
 export default async function (req) {
@@ -22,7 +22,7 @@ export default async function (req) {
       : otpGatewayFrom(settings);
 
     const code = String(Math.floor(100000 + Math.random() * 900000));
-    const result = await sendOtpCode(mobile, code, gateway);
+    const result = await sendOtpCode(mobile, code, gateway, smsKeysFrom(settings));
     if (!result.ok) {
       return Response.json({ error: result.error || "Test OTP failed", gateway }, { status: 502 });
     }

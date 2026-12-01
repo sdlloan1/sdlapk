@@ -83,7 +83,7 @@ npx skills add base44/skills
 
 - `User.mobile_verified` gates the customer app: `PhoneVerifyGate` renders instead of the dashboard until the signed-in user verifies their number, and `KycOnboarding` step 1 requires the same OTP before KYC can be submitted. Admins can force a user through it again with "Mark Unverified" in Admin → Users → profile.
 - Codes are sent by `sendPhoneOtp` and checked by `verifyPhoneOtp` (hashed, 10-minute expiry, 3 sends per day). `PhoneOtp` is service-role only. `sendTestOtp` is the admin test button in Admin → Settings → Config.
-- `base44/shared/sms.ts` picks the gateway from `AppSettings.otp_gateway`: Fast2SMS and Renflair send an SMS, 2Factor places a voice call (its SMS route is DLT-blocked). The keys are platform secrets — `FAST2SMS_API_KEY`, `TWO_FACTOR_API_KEY`, `RENFLAIR_API_KEY` — and without the key of the selected gateway the OTP cannot be sent, so users stay locked out. SMS is OTP only: app messages and reminders are not texted (`sendSmsNotification` answers `skipped`).
+- `base44/shared/sms.ts` picks the gateway from `AppSettings.otp_gateway`: Fast2SMS and Renflair send an SMS, 2Factor places a voice call (its SMS route is DLT-blocked). The admin pastes the key in Admin → Settings → Config → OTP Gateway (`fast2sms_api_key`, `twofactor_api_key`, `renflair_api_key` on `AppSettings`, admin-only read); `smsKeysFrom()` uses that saved key first and falls back to the platform secrets `FAST2SMS_API_KEY`, `TWO_FACTOR_API_KEY`, `RENFLAIR_API_KEY`. Without the key of the selected gateway the OTP cannot be sent, so users stay locked out. SMS is OTP only: app messages and reminders are not texted (`sendSmsNotification` answers `skipped`).
 
 ## KYC submission
 

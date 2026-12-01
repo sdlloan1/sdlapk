@@ -143,6 +143,36 @@
       "type": "boolean",
       "default": false
     },
+    "fast2sms_api_key": {
+      "type": "string",
+      "rls": {
+        "read": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
+    "twofactor_api_key": {
+      "type": "string",
+      "rls": {
+        "read": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
+    "renflair_api_key": {
+      "type": "string",
+      "rls": {
+        "read": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
     "sms_reminders_enabled": {
       "type": "boolean",
       "default": true

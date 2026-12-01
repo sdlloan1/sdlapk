@@ -1,5 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
-import { sendOtpCode, otpGatewayFrom, normalizeMobile, istToday } from "../../shared/sms.ts";
+import { sendOtpCode, otpGatewayFrom, smsKeysFrom, normalizeMobile, istToday } from "../../shared/sms.ts";
 
 async function hashCode(code: string, userId: string) {
   const data = new TextEncoder().encode(`${code}:${userId}`);
@@ -48,7 +48,7 @@ export default async function (req) {
     const settings = settingsList?.[0] || {};
     const gateway = otpGatewayFrom(settings);
 
-    const sms = await sendOtpCode(mobile, code, gateway);
+    const sms = await sendOtpCode(mobile, code, gateway, smsKeysFrom(settings));
     if (!sms.ok) {
       return Response.json({ error: sms.error || "Could not send OTP" }, { status: 502 });
     }

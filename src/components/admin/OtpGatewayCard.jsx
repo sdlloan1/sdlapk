@@ -2,7 +2,7 @@ import { base44 } from "@/api/base44Client";
 import React, { useState } from "react";
 
 import NeuInput from "@/components/NeuInput";
-import { Loader2, Send, CheckCircle2, AlertCircle } from "lucide-react";
+import { Loader2, Send, CheckCircle2, AlertCircle, Eye, EyeOff } from "lucide-react";
 
 const GATEWAYS = [
   { id: "fast2sms", label: "Fast2SMS", note: "SMS" },
@@ -10,11 +10,18 @@ const GATEWAYS = [
   { id: "renflair", label: "Renflair", note: "SMS" },
 ];
 
+const KEY_FIELDS = [
+  { field: "fast2sms_api_key", label: "Fast2SMS API Key", hint: "fast2sms.com → Dev API → Authorization Key" },
+  { field: "twofactor_api_key", label: "2Factor API Key", hint: "2factor.in → Dashboard → API Key" },
+  { field: "renflair_api_key", label: "Renflair API Key", hint: "sms.renflair.in → your API key" },
+];
+
 export default function OtpGatewayCard({ settings, update }) {
   const gateway = ["2factor", "renflair"].includes(settings.otp_gateway) ? settings.otp_gateway : "fast2sms";
   const [mobile, setMobile] = useState("");
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState(null);
+  const [showKeys, setShowKeys] = useState(false);
 
   const sendTest = async () => {
     setSending(true);
@@ -62,6 +69,31 @@ export default function OtpGatewayCard({ settings, update }) {
       <p className="text-[10px] text-slate-400">
         2Factor delivers the code as an automated voice call (its SMS route is blocked by DLT). Fast2SMS and Renflair send the code as an SMS.
       </p>
+
+      <div className="neu-inset-sm rounded-xl p-3 space-y-2">
+        <div className="flex items-center justify-between">
+          <p className="text-xs font-semibold text-slate-600">OTP API Keys</p>
+          <button onClick={() => setShowKeys((v) => !v)} className="text-[10px] font-semibold text-sdl-blue flex items-center gap-1">
+            {showKeys ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />} {showKeys ? "Hide" : "Show"}
+          </button>
+        </div>
+        {KEY_FIELDS.map((k) => (
+          <div key={k.field} className="space-y-1">
+            <label className="block text-[10px] font-medium text-slate-500 ml-1">{k.label}</label>
+            <NeuInput
+              type={showKeys ? "text" : "password"}
+              autoComplete="off"
+              value={settings[k.field] || ""}
+              onChange={(e) => update(k.field, e.target.value)}
+              placeholder="Paste the key here"
+            />
+            <p className="text-[9px] text-slate-400 ml-1">{k.hint}</p>
+          </div>
+        ))}
+        <p className="text-[10px] text-slate-400">
+          Paste the key of the gateway you selected, then tap Save Settings. Only admins can read these keys, and a key saved here is used before the platform secret.
+        </p>
+      </div>
 
       <div className="neu-inset-sm rounded-xl p-3 space-y-2">
         <p className="text-xs font-semibold text-slate-600">Send Test OTP</p>
