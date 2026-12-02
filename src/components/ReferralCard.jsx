@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { formatINR, formatDate, getShareableDomain } from "@/lib/sdlUtils";
+import { computeSdlScore } from "@/lib/sdlScore";
 import {
   Users, Share2, MessageCircle, Instagram, Copy, Check,
   ChevronDown, ChevronRight, Gift, Phone
@@ -120,6 +121,7 @@ export default function ReferralCard({ user, friends = [], referralLoans = [], s
 
 function FriendRow({ fr, refPct }) {
   const [open, setOpen] = useState(false);
+  const { score: sdlScore } = computeSdlScore(fr.loans);
   const PAID_STATUSES = ["disbursed", "pending_verification", "repaid", "overdue"];
   const paidLoans = fr.loans.filter((l) => PAID_STATUSES.includes(l.status));
   const earning = paidLoans.reduce((s, l) => s + Math.round((l.amount * refPct) / 100), 0);
@@ -136,6 +138,7 @@ function FriendRow({ fr, refPct }) {
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-slate-700 truncate">{fr.name}</p>
           <p className="text-[10px] text-slate-400 flex items-center gap-1"><Phone className="w-2.5 h-2.5" />{fr.mobile}</p>
+          <p className="text-[10px] text-slate-500">SDL Score: <span className="font-semibold text-slate-700">{sdlScore || "—"}</span></p>
         </div>
         {open ? <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" /> : <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />}
       </button>

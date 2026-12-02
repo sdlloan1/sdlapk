@@ -24,6 +24,10 @@ export async function createNotification({ user_id, title, message, type = "syst
   } catch (e) {
     // notifications are best-effort
   }
+  // Also push it to the phone, so it shows even when the app is closed (best effort).
+  if (user_id) {
+    base44.functions.invoke("sendPush", { user_id, title, content: message }).catch(() => {});
+  }
 }
 
 // Generate due-date / overdue notifications for a user's active loans (deduped by loan id).

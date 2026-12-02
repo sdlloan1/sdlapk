@@ -24,6 +24,8 @@ export default async function(req: Request): Promise<Response> {
           amount: l.amount,
           repayment_amount: l.repayment_amount,
           due_date: l.due_date,
+          repaid_date: l.repaid_date || "",
+          overdue_days: l.overdue_days || 0,
           status: l.status,
         });
       }

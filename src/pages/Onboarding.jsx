@@ -1,16 +1,17 @@
+const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, ArrowLeft, HandCoins, ShieldCheck, Users, Wallet, Sparkles, Download } from "lucide-react";
 import DownloadAppModal from "@/components/DownloadAppModal";
-
-const SDL_LOGO = `${import.meta.env.BASE_URL}logo.png`;
+import { SDL_LOGO } from "@/lib/sdlUtils";
 
 const slides = [
   {
     icon: HandCoins,
     title: "Friendly Loans, Simplified",
     points: [
-      "SDL (Shubh Dhan Lakshmi) is India's friendly loan platform built on trust.",
+      "SDL (Shubh Dahan Lakshmi) is India's friendly loan platform built on trust.",
       "Borrow the amount and repay on your salary date — no hidden charges.",
       "A community-driven approach where friends help friends meet urgent needs.",
     ],

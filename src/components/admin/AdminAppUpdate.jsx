@@ -1,13 +1,14 @@
+const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+
 import { formatDate } from "@/lib/sdlUtils";
-import { Smartphone, Send, Loader2, CheckCircle2, ExternalLink, History, AlertTriangle } from "lucide-react";
+import { Smartphone, Send, Loader2, CheckCircle2, Trash2, ExternalLink, History, AlertTriangle } from "lucide-react";
 
 export default function AdminAppUpdate() {
   const [version, setVersion] = useState("");
   const [url, setUrl] = useState("");
   const [notes, setNotes] = useState("");
-  const [reminderDays, setReminderDays] = useState("2");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState(null);
@@ -16,7 +17,7 @@ export default function AdminAppUpdate() {
 
   const loadUpdates = async () => {
     try {
-      const list = await base44.entities.AppUpdate.list("-created_date", 20);
+      const list = await db.entities.AppUpdate.list("-created_date", 20);
       setUpdates(list);
     } catch (e) {
       // ignore
@@ -31,15 +32,14 @@ export default function AdminAppUpdate() {
     setResult(null);
     if (!version.trim()) { setError("Add the updated version."); return; }
     if (!/^https?:\/\/\S+$/i.test(url.trim())) { setError("Paste a valid download link starting with http:// or https://"); return; }
-    if (!window.confirm(`Publish v${version.trim()}? Users on the installed app will see the update popup.`)) return;
+    if (!window.confirm(`Publish v${version.trim()}? Users on the installed app must update before they can continue.`)) return;
 
     setSending(true);
     try {
-      const res = await base44.functions.invoke("sendAppUpdate", {
+      const res = await db.functions.invoke("sendAppUpdate", {
         version: version.trim(),
         download_url: url.trim(),
         notes: notes.trim(),
-        reminder_days: Number(reminderDays),
       });
       const data = res.data || {};
       if (data.error) { setError(data.error); return; }
@@ -62,7 +62,7 @@ export default function AdminAppUpdate() {
           </div>
           <div>
             <h3 className="text-sm font-bold text-slate-700">Publish App Update</h3>
-            <p className="text-xs text-slate-400">Only users who installed the SDL app see the popup. Website visitors do not.</p>
+            <p className="text-xs text-slate-400">Only users who installed the SDL app see the popup, and they must update before continuing. Website visitors are not affected.</p>
           </div>
         </div>
 
@@ -91,17 +91,9 @@ export default function AdminAppUpdate() {
           className="neu-input w-full p-3 text-sm text-slate-700 rounded-xl resize-none mb-3"
         />
 
-        <label className="block text-xs font-medium text-slate-500 mb-1">Re-show notification after "Remind me later"</label>
-        <div className="flex gap-2 mb-4">
-          {["1", "2"].map((d) => (
-            <button
-              key={d}
-              onClick={() => setReminderDays(d)}
-              className={`flex-1 h-10 rounded-xl text-xs font-semibold ${reminderDays === d ? "sdl-gradient text-white shadow" : "neu-btn text-slate-500"}`}>
-              {d} day{d === "1" ? "" : "s"}
-            </button>
-          ))}
-        </div>
+        <p className="text-[10px] text-slate-400 mb-4">
+          The update is mandatory: users on the installed app cannot continue until they install it. Website visitors are not affected.
+        </p>
 
         {error && (
           <div className="neu-inset-sm rounded-xl p-3 mb-3 flex items-start gap-2" style={{ background: "rgba(244,67,54,0.06)" }}>

@@ -13,7 +13,8 @@ import WalletPage from "@/pages/app/WalletPage";
 import ProfilePage from "@/pages/app/ProfilePage";
 import InstallPrompt from "@/components/InstallPrompt";
 import NotificationsModal from "@/components/NotificationsModal";
-import AppUpdatePrompt from "@/components/AppUpdatePrompt";
+import ForceUpdateGate from "@/components/ForceUpdateGate";
+import PhoneVerifyGate from "@/components/PhoneVerifyGate";
 import NeuAppLoader from "@/components/NeuAppLoader";
 import { SDL_LOGO } from "@/lib/sdlUtils";
 import { initPushNotifications, isNative, pushNewNotifications } from "@/lib/pushNotifications";
@@ -29,7 +30,16 @@ const tabs = [
   { id: "profile", label: "Profile", icon: UserCircle },
 ];
 
-export default function UserAppShell({ user, onUserUpdate }) {
+// The installed app must be on the published build before anything else works.
+export default function UserAppShell(props) {
+  return (
+    <ForceUpdateGate>
+      <UserShell {...props} />
+    </ForceUpdateGate>
+  );
+}
+
+function UserShell({ user, onUserUpdate }) {
   const { refreshUser } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("loan");
@@ -103,6 +113,11 @@ export default function UserAppShell({ user, onUserUpdate }) {
     loadUnread();
   }, [activeTab]);
 
+  // The app stays locked until the mobile number is verified by OTP.
+  if (user.mobile_verified !== true) {
+    return <PhoneVerifyGate user={user} onDone={() => { onUserUpdate?.(); refreshUser(); }} />;
+  }
+
   if (!settings) return <NeuAppLoader label="Preparing your dashboard..." />;
 
   return (
@@ -161,7 +176,6 @@ export default function UserAppShell({ user, onUserUpdate }) {
       </div>
 
       {showNotif && <NotificationsModal user={user} onClose={() => { setShowNotif(false); loadUnread(); }} />}
-      <AppUpdatePrompt user={user} />
 
       {/* Bottom Nav */}
       <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md px-4 pb-4 z-30">

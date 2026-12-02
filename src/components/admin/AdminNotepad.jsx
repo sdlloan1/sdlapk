@@ -1,5 +1,7 @@
+const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+
 import { StickyNote, Loader2, Check, Trash2, Plus, Copy, Pencil, X, ChevronRight } from "lucide-react";
 
 function noteTitle(n) {
@@ -10,64 +12,66 @@ export default function AdminNotepad() {
   const [notes, setNotes] = useState([]);
   const [title, setTitle] = useState("");
   const [input, setInput] = useState("");
-  const [settingsId, setSettingsId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
   const [open, setOpen] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
   const [editTitle, setEditTitle] = useState("");
   const [renaming, setRenaming] = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const s = await base44.entities.AppSettings.list();
-        if (s[0]) {
-          setSettingsId(s[0].id);
-          try {
-            const parsed = JSON.parse(s[0].admin_notes || "[]");
-            setNotes(Array.isArray(parsed) ? parsed : []);
-          } catch { setNotes([]); }
-        }
-      } catch (e) {}
-      setLoading(false);
-    })();
-  }, []);
-
-  const persist = async (updated) => {
-    if (!settingsId) return;
-    setSaving(true);
-    setSaved(false);
+  const load = async () => {
     try {
-      await base44.entities.AppSettings.update(settingsId, { admin_notes: JSON.stringify(updated) });
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
-    } catch (e) { alert("Failed to save note"); }
-    finally { setSaving(false); }
+      const list = await db.entities.AdminNote.list("-created_date", 300);
+      setNotes(list);
+    } catch (e) {
+      setError("Could not load your notes.");
+    }
+    setLoading(false);
   };
 
-  const addNote = () => {
+  useEffect(() => { load(); }, []);
+
+  const flashSaved = () => {
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  };
+
+  const addNote = async () => {
     const text = input.trim();
-    if (!text || !settingsId) return;
-    const newNote = {
-      id: Date.now().toString(),
-      title: title.trim() || text.split("\n")[0].slice(0, 60),
-      text,
-      created_date: new Date().toISOString(),
-    };
-    const updated = [newNote, ...notes];
-    setNotes(updated);
-    setTitle("");
-    setInput("");
-    persist(updated);
+    if (!text) return;
+    setSaving(true);
+    setError("");
+    try {
+      await db.entities.AdminNote.create({
+        title: title.trim() || text.split("\n")[0].slice(0, 60),
+        text,
+      });
+      setTitle("");
+      setInput("");
+      await load();
+      flashSaved();
+    } catch (e) {
+      setError(e?.response?.data?.message || e?.response?.data?.error || "Failed to save note");
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const deleteNote = (id) => {
-    const updated = notes.filter((n) => n.id !== id);
-    setNotes(updated);
-    if (open?.id === id) setOpen(null);
-    persist(updated);
+  const deleteNote = async (id) => {
+    setSaving(true);
+    setError("");
+    try {
+      await db.entities.AdminNote.delete(id);
+      if (open?.id === id) setOpen(null);
+      await load();
+      flashSaved();
+    } catch (e) {
+      setError("Failed to delete note");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const copyNote = async (n, fromModal = false) => {
@@ -92,14 +96,22 @@ export default function AdminNotepad() {
     setRenaming(false);
   };
 
-  const saveTitle = () => {
+  const saveTitle = async () => {
     if (!open) return;
     const newTitle = editTitle.trim() || noteTitle(open);
-    const updated = notes.map((n) => (n.id === open.id ? { ...n, title: newTitle } : n));
-    setNotes(updated);
-    setOpen({ ...open, title: newTitle });
-    setRenaming(false);
-    persist(updated);
+    setSaving(true);
+    setError("");
+    try {
+      await db.entities.AdminNote.update(open.id, { title: newTitle });
+      setOpen({ ...open, title: newTitle });
+      setRenaming(false);
+      await load();
+      flashSaved();
+    } catch (e) {
+      setError("Failed to rename note");
+    } finally {
+      setSaving(false);
+    }
   };
 
   if (loading) return null;
@@ -138,6 +150,8 @@ export default function AdminNotepad() {
           </button>
         </div>
       </div>
+
+      {error && <p className="text-[11px] text-sdl-red mb-2">{error}</p>}
 
       {notes.length === 0 ? (
         <p className="text-xs text-slate-400 text-center py-4">No notes yet. Write a headline and note above, then click Save.</p>

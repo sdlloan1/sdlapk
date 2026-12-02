@@ -1,13 +1,16 @@
+const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+
 import { formatINR, formatDate, isOverdue, daysOverdue } from "@/lib/sdlUtils";
 import PartnerDepositModal from "@/components/partner/PartnerDepositModal";
 import PartnerWithdrawModal from "@/components/partner/PartnerWithdrawModal";
+import NeuSkeleton from "@/components/NeuSkeleton";
 import { useNavigate } from "react-router-dom";
 import { SDL_LOGO } from "@/lib/sdlUtils";
 import {
   Wallet, TrendingUp, Lock, HandCoins, ArrowDownLeft, ArrowUpRight, Gift,
-  Clock, AlertTriangle, ArrowRight, History
+  Clock, CheckCircle2, AlertTriangle, ArrowRight, History
 } from "lucide-react";
 
 export default function PartnerDashboard({ user, settings, onUserUpdate }) {
@@ -15,15 +18,16 @@ export default function PartnerDashboard({ user, settings, onUserUpdate }) {
   const [deposits, setDeposits] = useState([]);
   const [withdrawals, setWithdrawals] = useState([]);
   const [assignments, setAssignments] = useState([]);
+  const [scores, setScores] = useState({});
   const [loading, setLoading] = useState(true);
   const [showDeposit, setShowDeposit] = useState(false);
   const [showWithdraw, setShowWithdraw] = useState(false);
 
   const loadData = async () => {
     const [deps, wds, assigns] = await Promise.all([
-      base44.entities.PartnerDeposit.filter({ user_id: user.id }, "-created_date"),
-      base44.entities.PartnerWithdrawal.filter({ user_id: user.id }, "-created_date"),
-      base44.entities.PartnerLoanAssignment.filter({ partner_id: user.id }, "-created_date"),
+      db.entities.PartnerDeposit.filter({ user_id: user.id }, "-created_date"),
+      db.entities.PartnerWithdrawal.filter({ user_id: user.id }, "-created_date"),
+      db.entities.PartnerLoanAssignment.filter({ partner_id: user.id }, "-created_date"),
     ]);
     setDeposits(deps);
     setWithdrawals(wds);
@@ -32,6 +36,13 @@ export default function PartnerDashboard({ user, settings, onUserUpdate }) {
   };
 
   useEffect(() => { loadData(); }, []);
+
+  // SDL score of the borrowers whose loans use this partner's capital.
+  useEffect(() => {
+    db.functions.invoke("getPartnerLoanScores", {})
+      .then((res) => setScores(res.data?.scores || {}))
+      .catch(() => {});
+  }, []);
 
   const approvedDeposits = deposits.filter((d) => d.status === "approved");
   const totalDeposited = approvedDeposits.reduce((s, d) => s + d.amount, 0);
@@ -187,6 +198,12 @@ export default function PartnerDashboard({ user, settings, onUserUpdate }) {
                     <span>Repayment: {formatINR(a.repayment_amount)}</span>
                     <span className="text-sdl-green font-semibold">Profit: {formatINR(a.profit_earned || 0)}</span>
                   </div>
+                  {scores[a.loan_id]?.score && (
+                    <p className="text-[10px] text-slate-500 mt-1">
+                      Borrower SDL Score: <span className="font-semibold text-slate-700">{scores[a.loan_id].score}</span>
+                      {scores[a.loan_id].band ? ` (${scores[a.loan_id].band})` : ""}
+                    </p>
+                  )}
                   {overdue && (
                     <p className="text-[10px] text-sdl-red mt-1 flex items-center gap-1">
                       <AlertTriangle className="w-3 h-3" /> Overdue bonus: {formatINR(odBonus)} (+0.5%/day)

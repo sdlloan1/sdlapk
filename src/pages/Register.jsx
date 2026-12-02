@@ -1,6 +1,8 @@
+const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
+
 import NeuAuthLayout from "@/components/NeuAuthLayout";
 import NeuInput from "@/components/NeuInput";
 import PasswordInput from "@/components/PasswordInput";
@@ -22,10 +24,18 @@ export default function Register() {
       const ref = new URLSearchParams(window.location.search).get("ref");
       if (ref) localStorage.setItem("sdl_ref_mobile", ref);
     } catch (e) {}
-    base44.auth.isAuthenticated().then((authed) => {
+    db.auth.isAuthenticated().then((authed) => {
       if (authed) window.location.href = "/";
     }).catch(() => {});
   }, []);
+
+  // Existing but unverified account: send a fresh code and show the OTP step.
+  const sendVerifyCode = async () => {
+    try {
+      await db.auth.resendOtp(email);
+    } catch (e) {}
+    setShowOtp(true);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -36,16 +46,20 @@ export default function Register() {
     }
     setLoading(true);
     try {
-      await base44.auth.register({ email, password });
+      await db.auth.register({ email, password });
       setShowOtp(true);
     } catch (err) {
       const msg = (err.message || "").toLowerCase();
       if (msg.includes("already") || msg.includes("exist") || msg.includes("verified")) {
         try {
-          await base44.auth.loginViaEmailPassword(email, password);
+          await db.auth.loginViaEmailPassword(email, password);
           window.location.href = "/";
           return;
         } catch (loginErr) {
+          if (/verify your email/i.test(loginErr?.message || "")) {
+            await sendVerifyCode();
+            return;
+          }
           setError("Account already exists. Please log in instead.");
           return;
         }
@@ -60,19 +74,23 @@ export default function Register() {
     setError("");
     setLoading(true);
     try {
-      const result = await base44.auth.verifyOtp({ email, otpCode });
+      const result = await db.auth.verifyOtp({ email, otpCode });
       if (result?.access_token) {
-        base44.auth.setToken(result.access_token);
+        db.auth.setToken(result.access_token);
       }
       window.location.href = "/";
     } catch (err) {
       const msg = (err.message || "").toLowerCase();
       if (msg.includes("already verified") || msg.includes("verified")) {
         try {
-          await base44.auth.loginViaEmailPassword(email, password);
+          await db.auth.loginViaEmailPassword(email, password);
           window.location.href = "/";
           return;
         } catch (loginErr) {
+          if (/verify your email/i.test(loginErr?.message || "")) {
+            await sendVerifyCode();
+            return;
+          }
           setError("Account already verified. Please log in.");
           return;
         }
@@ -86,7 +104,7 @@ export default function Register() {
   const handleResend = async () => {
     setError("");
     try {
-      await base44.auth.resendOtp(email);
+      await db.auth.resendOtp(email);
       toast({ title: "Code sent", description: "Check your email for the new code." });
     } catch (err) {
       setError(err.message || "Failed to resend code");

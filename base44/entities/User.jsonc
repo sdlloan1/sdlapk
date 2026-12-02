@@ -2,6 +2,9 @@
   "name": "User",
   "type": "object",
   "properties": {
+    "avatar_id": {
+      "type": "string"
+    },
     "role": {
       "type": "string",
       "enum": [
@@ -12,6 +15,48 @@
     },
     "mobile_number": {
       "type": "string"
+    },
+    "mobile_verified": {
+      "type": "boolean",
+      "default": false,
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
+    "verified_mobile": {
+      "type": "string",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
+    "otp_attempt_count": {
+      "type": "number",
+      "default": 0,
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
+    "otp_attempt_date": {
+      "type": "string",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "pan_number": {
       "type": "string"

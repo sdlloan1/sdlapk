@@ -77,6 +77,25 @@
     },
     "email_error": {
       "type": "string"
+    },
+    "sms_status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "sent",
+        "failed",
+        "skipped"
+      ],
+      "enumColors": [
+        "gray",
+        "green",
+        "red",
+        "yellow"
+      ],
+      "default": "pending"
+    },
+    "sms_error": {
+      "type": "string"
     }
   },
   "required": [
