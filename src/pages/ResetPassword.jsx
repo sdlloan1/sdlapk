@@ -1,11 +1,12 @@
-import { base44 } from "@/api/base44Client";
+const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+
 import React, { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import NeuAuthLayout from "@/components/NeuAuthLayout";
-import NeuInput from "@/components/NeuInput";
+import PasswordInput from "@/components/PasswordInput";
 import NeuButton from "@/components/NeuButton";
-import { Lock, AlertTriangle } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 
 export default function ResetPassword() {
   const [searchParams] = useSearchParams();
@@ -48,7 +49,7 @@ export default function ResetPassword() {
       let lastError = null;
       for (const token of tokenCandidates) {
         try {
-          await base44.auth.resetPassword({ resetToken: token, newPassword });
+          await db.auth.resetPassword({ resetToken: token, newPassword });
           window.location.href = "/login";
           return;
         } catch (err) {
@@ -98,9 +99,7 @@ export default function ResetPassword() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-xs font-medium text-slate-500 mb-2 ml-1">New Password</label>
-          <NeuInput
-            type="password"
-            icon={Lock}
+          <PasswordInput
             autoComplete="new-password"
             autoFocus
             placeholder="••••••••"
@@ -111,9 +110,7 @@ export default function ResetPassword() {
         </div>
         <div>
           <label className="block text-xs font-medium text-slate-500 mb-2 ml-1">Confirm Password</label>
-          <NeuInput
-            type="password"
-            icon={Lock}
+          <PasswordInput
             autoComplete="new-password"
             placeholder="••••••••"
             value={confirmPassword}

@@ -5,15 +5,16 @@ import { useNavigate } from "react-router-dom";
 
 import NeuButton from "@/components/NeuButton";
 import NeuInput from "@/components/NeuInput";
-import { formatDate, formatAddress, getShareableDomain } from "@/lib/sdlUtils";
+import { SDL_LOGO, formatDate, formatAddress, getShareableDomain } from "@/lib/sdlUtils";
 import {
   User, Phone, CreditCard, Mail, Wallet, CalendarDays, Users, Share2, MessageSquare,
   Upload, Camera, Check, Loader2, X, Shield, Info, ChevronRight, Copy, MessageCircle, LogOut,
-  FileText, ChevronDown, ChevronUp, Download, Instagram, MapPin, Handshake, Send, Plus, ArrowLeft, Trash2
+  FileText, ChevronDown, ChevronUp, Download, Instagram, MapPin, Handshake, Send, Plus, ArrowLeft, Clock, Trash2
   } from "lucide-react";
   import { Image } from "@/components/ui/image";
   import DownloadAppModal from "@/components/DownloadAppModal";
-  import PhotoAdjustModal from "@/components/PhotoAdjustModal";
+  import AvatarPicker from "@/components/AvatarPicker";
+  import UserAvatar from "@/components/UserAvatar";
   import { logoutToLogin } from "@/lib/logout";
 
 export default function ProfilePage({ user, onUserUpdate, settings, active }) {
@@ -26,8 +27,7 @@ export default function ProfilePage({ user, onUserUpdate, settings, active }) {
   const [infoModal, setInfoModal] = useState(null);
   const [showDocs, setShowDocs] = useState(false);
   const [showDownload, setShowDownload] = useState(false);
-  const [photoFile, setPhotoFile] = useState(null);
-  const [showAdjust, setShowAdjust] = useState(false);
+  const [showAvatar, setShowAvatar] = useState(false);
 
   useEffect(() => {
     if (active) db.entities.TeamMember.list("order").then((t) => setTeam(t));
@@ -54,32 +54,13 @@ export default function ProfilePage({ user, onUserUpdate, settings, active }) {
     <div className="space-y-4 pb-4">
       {/* Profile header */}
       <div className="neu-card p-5 text-center">
-        <div className="relative inline-block mb-3">
-          {user.profile_picture ? (
-            <Image src={user.profile_picture} alt="profile" fittingType="fill" className="w-20 h-20 rounded-full mx-auto" />
-          ) : (
-            <div className="w-20 h-20 rounded-full sdl-gradient mx-auto flex items-center justify-center text-white text-2xl font-bold">
-              {(user.display_name || user.full_name)?.[0]?.toUpperCase() || user.email?.[0]?.toUpperCase()}
-            </div>
-          )}
-          <label className="absolute bottom-0 right-0 w-7 h-7 rounded-full sdl-gradient flex items-center justify-center cursor-pointer shadow-lg">
+        <button onClick={() => setShowAvatar(true)} title="Change profile picture"
+          className="relative inline-block mb-3 active:scale-95 transition-transform">
+          <UserAvatar user={user} className="w-20 h-20" textClassName="text-2xl" />
+          <span className="absolute bottom-0 right-0 w-7 h-7 rounded-full sdl-gradient flex items-center justify-center shadow-lg">
             <Camera className="w-3.5 h-3.5 text-white" />
-            <input type="file" accept="image/jpeg,image/png,image/jpg" className="hidden" onChange={(e) => {
-              const file = e.target.files[0]; if (!file) return;
-              setPhotoFile(file);
-              setShowAdjust(true);
-            }} />
-          </label>
-          {user.profile_picture && (
-            <button onClick={async () => {
-              if (!confirm("Remove your profile photo?")) return;
-              await db.entities.User.update(user.id, { profile_picture: "" });
-              onUserUpdate();
-            }} className="absolute top-0 right-0 w-7 h-7 rounded-full bg-sdl-red flex items-center justify-center shadow-lg">
-              <Trash2 className="w-3.5 h-3.5 text-white" />
-            </button>
-          )}
-        </div>
+          </span>
+        </button>
         <h3 className="text-base font-bold text-slate-700">{user.display_name || user.full_name || "User"}</h3>
         <p className="text-xs text-slate-400">{user.email}</p>
         {user.kyc_status === "approved" && (
@@ -174,17 +155,8 @@ export default function ProfilePage({ user, onUserUpdate, settings, active }) {
       {tab === "team" && <TeamModal team={team} onClose={() => setTab("profile")} />}
       {infoModal && <InfoModal title={infoModal === settings?.privacy_policy ? "Privacy Policy" : "About Us"} content={infoModal} onClose={() => setInfoModal(null)} />}
       {showDownload && <DownloadAppModal onClose={() => setShowDownload(false)} user={user} />}
-      {showAdjust && photoFile && (
-        <PhotoAdjustModal
-          file={photoFile}
-          onClose={() => { setShowAdjust(false); setPhotoFile(null); }}
-          onSaved={async (url) => {
-            await db.entities.User.update(user.id, { profile_picture: url });
-            setShowAdjust(false);
-            setPhotoFile(null);
-            onUserUpdate();
-          }}
-        />
+      {showAvatar && (
+        <AvatarPicker user={user} onClose={() => setShowAvatar(false)} onSaved={onUserUpdate} />
       )}
     </div>
   );

@@ -2,6 +2,9 @@
   "name": "User",
   "type": "object",
   "properties": {
+    "avatar_id": {
+      "type": "string"
+    },
     "role": {
       "type": "string",
       "enum": [

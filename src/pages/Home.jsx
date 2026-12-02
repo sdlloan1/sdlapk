@@ -13,11 +13,12 @@ export default function Home() {
 
   if (user?.role === "admin") return <Navigate to="/sdlsubr1250noida" replace />;
 
-  if (!user?.terms_accepted)
-    return <TermsModal user={user} onAccept={checkUserAuth} />;
-
+  // New user order: email verified at sign-up → KYC (mobile OTP) → terms accepted → app.
   if (!user?.registration_complete)
     return <KycOnboarding user={user} onComplete={checkUserAuth} />;
+
+  if (!user?.terms_accepted)
+    return <TermsModal user={user} onAccept={checkUserAuth} />;
 
   return <UserAppShell user={user} onUserUpdate={checkUserAuth} />;
 }

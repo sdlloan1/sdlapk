@@ -1,9 +1,10 @@
-import { base44 } from "@/api/base44Client";
+const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+
 import React, { useEffect, useState } from "react";
 
 import { CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
 
-// Verify button → SMS OTP → green tick. 3 OTP sends per day per user.
+// Verify button → SMS OTP → green tick. 5 OTP sends per day per user.
 export default function PhoneVerify({ mobile, verified = false, onVerified }) {
   const [stage, setStage] = useState(verified ? "verified" : "idle");
   const [code, setCode] = useState("");
@@ -39,7 +40,7 @@ export default function PhoneVerify({ mobile, verified = false, onVerified }) {
     setBusy(true);
     setError("");
     try {
-      const res = await base44.functions.invoke("sendPhoneOtp", { mobile });
+      const res = await db.functions.invoke("sendPhoneOtp", { mobile });
       const data = res.data || {};
       if (data.error) {
         setError(data.error);
@@ -63,7 +64,7 @@ export default function PhoneVerify({ mobile, verified = false, onVerified }) {
     setBusy(true);
     setError("");
     try {
-      const res = await base44.functions.invoke("verifyPhoneOtp", { mobile, code });
+      const res = await db.functions.invoke("verifyPhoneOtp", { mobile, code });
       const data = res.data || {};
       if (data.error) {
         setError(data.error);

@@ -38,9 +38,13 @@ const AuthenticatedApp = () => {
     if (authError.type === 'user_not_registered') {
       return <UserNotRegisteredError />;
     } else if (authError.type === 'auth_required') {
-      // Redirect to onboarding first, then login
-      window.location.href = `${import.meta.env.BASE_URL}onboarding`;
-      return null;
+      // Public auth pages must render as-is: a redirect here would drop the
+      // reset-password token carried in the email link's query string.
+      const publicPaths = ['/onboarding', '/login', '/register', '/forgot-password', '/reset-password', '/sdlsubr1250noida/login'];
+      if (!publicPaths.includes(window.location.pathname)) {
+        window.location.href = `${import.meta.env.BASE_URL}onboarding`;
+        return null;
+      }
     }
   }
 

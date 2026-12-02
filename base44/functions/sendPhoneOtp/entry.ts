@@ -1,6 +1,8 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { sendOtpCode, otpGatewayFrom, smsKeysFrom, normalizeMobile, istToday } from "../../shared/sms.ts";
 
+const DAILY_OTP_LIMIT = 5;
+
 async function hashCode(code: string, userId: string) {
   const data = new TextEncoder().encode(`${code}:${userId}`);
   const digest = await crypto.subtle.digest("SHA-256", data);
@@ -21,6 +23,14 @@ export default async function (req) {
 
     const today = istToday();
     const usedToday = user.otp_attempt_date === today ? Number(user.otp_attempt_count) || 0 : 0;
+
+    // Hard limit: 5 OTPs per user per day.
+    if (usedToday >= DAILY_OTP_LIMIT) {
+      return Response.json(
+        { error: `You have reached today's limit of ${DAILY_OTP_LIMIT} OTPs. Please try again tomorrow.` },
+        { status: 429 }
+      );
+    }
 
     // One number per account.
     const owners = await base44.asServiceRole.entities.User.filter({ mobile_number: mobile });

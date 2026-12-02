@@ -1,15 +1,15 @@
+const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+
 import NeuButton from "@/components/NeuButton";
 import NeuInput from "@/components/NeuInput";
 import {
   User, Phone, CreditCard, Mail, Upload, Wallet, CalendarDays,
-  Users, ArrowRight, ArrowLeft, CheckCircle2, Loader2, XCircle
+  Users, ArrowRight, ArrowLeft, CheckCircle2, Image as ImageIcon, Loader2, XCircle
 } from "lucide-react";
 import AddressFields from "@/components/AddressFields";
 import PhoneVerify from "@/components/PhoneVerify";
-import { useNavigate } from "react-router-dom";
-import { logoutToLogin } from "@/lib/logout";
 
 function FileUploadBox({ label, value, onChange }) {
   const [uploading, setUploading] = useState(false);
@@ -22,7 +22,7 @@ function FileUploadBox({ label, value, onChange }) {
     }
     setUploading(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      const { file_url } = await db.integrations.Core.UploadFile({ file });
       onChange(file_url);
     } catch (err) {
       alert("Upload failed. Please try again.");
@@ -57,7 +57,6 @@ function FileUploadBox({ label, value, onChange }) {
 }
 
 export default function KycOnboarding({ user, onComplete }) {
-  const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -71,7 +70,7 @@ export default function KycOnboarding({ user, onComplete }) {
   const attemptsLeft = Math.max(0, dailyLimit - attemptsToday);
 
   useEffect(() => {
-    base44.entities.AppSettings.list()
+    db.entities.AppSettings.list()
       .then((s) => {
         const lim = Number(s[0]?.kyc_daily_limit);
         if (lim > 0) setDailyLimit(lim);
@@ -123,9 +122,9 @@ export default function KycOnboarding({ user, onComplete }) {
     if (!address.city?.trim()) return "Please enter your city.";
     if (!address.state?.trim()) return "Please enter your state.";
     try {
-      const existingMobile = await base44.entities.User.filter({ mobile_number: mobile });
+      const existingMobile = await db.entities.User.filter({ mobile_number: mobile });
       if (existingMobile.some((u) => u.id !== user.id)) return "This mobile number is already registered.";
-      const existingPan = await base44.entities.User.filter({ pan_number: panUpper });
+      const existingPan = await db.entities.User.filter({ pan_number: panUpper });
       if (existingPan.some((u) => u.id !== user.id)) return "This PAN number is already registered.";
     } catch (e) {
       // Non-admin users cannot query other users; uniqueness is enforced server-side on save.
@@ -148,7 +147,7 @@ export default function KycOnboarding({ user, onComplete }) {
     if (!/^\d{10}$/.test(referrerMobile)) return "Referrer mobile must be 10 digits.";
     if (referrerMobile === mobile) return "Referrer cannot be yourself.";
     try {
-      const res = await base44.functions.invoke("verifyReferrer", { mobile_number: referrerMobile });
+      const res = await db.functions.invoke("verifyReferrer", { mobile_number: referrerMobile });
       const data = res.data || res;
       if (!data.found) return data.error || "Referrer not found. Only a registered SDL user's number can be used.";
     } catch (e) {
@@ -177,7 +176,7 @@ export default function KycOnboarding({ user, onComplete }) {
     setError("");
     try {
       const today = new Date().toISOString().split("T")[0];
-      const res = await base44.functions.invoke("submitKyc", {
+      const res = await db.functions.invoke("submitKyc", {
         full_name: fullName.trim(),
         display_name: fullName.trim(),
         mobile_number: mobile,
@@ -222,7 +221,7 @@ export default function KycOnboarding({ user, onComplete }) {
               {new Date(blockedUntil).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
             </span>.
           </p>
-          <button onClick={() => logoutToLogin(navigate)} className="neu-btn w-full h-11 rounded-2xl mt-5 text-sm font-medium text-slate-600">
+          <button onClick={() => db.auth.logout("/login")} className="neu-btn w-full h-11 rounded-2xl mt-5 text-sm font-medium text-slate-600">
             Back to Login
           </button>
         </div>
@@ -326,7 +325,7 @@ export default function KycOnboarding({ user, onComplete }) {
           </div>
         </div>
 
-        <button onClick={() => logoutToLogin(navigate)} className="mx-auto mt-4 text-xs text-slate-400 font-medium flex items-center gap-1 hover:text-sdl-orange transition-colors">
+        <button onClick={() => db.auth.logout("/login")} className="mx-auto mt-4 text-xs text-slate-400 font-medium flex items-center gap-1 hover:text-sdl-orange transition-colors">
           <ArrowLeft className="w-3 h-3" /> Back to Login
         </button>
       </div>

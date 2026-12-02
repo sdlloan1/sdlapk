@@ -1,14 +1,13 @@
+const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
 
 import PhoneVerify from "@/components/PhoneVerify";
 import { SDL_LOGO } from "@/lib/sdlUtils";
 import { ShieldCheck, ArrowLeft, Phone } from "lucide-react";
-import { logoutToLogin } from "@/lib/logout";
 
 // Blocks the app until the signed-in user verifies their mobile number.
 export default function PhoneVerifyGate({ user, onDone }) {
-  const navigate = useNavigate();
   const [mobile, setMobile] = useState(String(user.mobile_number || "").replace(/\D/g, "").slice(-10));
 
   return (
@@ -49,7 +48,7 @@ export default function PhoneVerifyGate({ user, onDone }) {
         </div>
 
         <button
-          onClick={() => logoutToLogin(navigate)}
+          onClick={() => db.auth.logout("/login")}
           className="mx-auto mt-5 text-xs text-slate-400 font-medium flex items-center gap-1 hover:text-sdl-orange transition-colors"
         >
           <ArrowLeft className="w-3 h-3" /> Back to Login

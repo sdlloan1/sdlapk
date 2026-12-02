@@ -1,7 +1,9 @@
+const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+
 import React, { useState, useEffect } from "react";
-import { base44 } from "@/api/base44Client";
+
 import { formatDate, formatINR } from "@/lib/sdlUtils";
-import { Bell, Copy, Check, MessageCircle, RefreshCw, Loader2, Mail } from "lucide-react";
+import { Bell, Copy, Check, MessageCircle, Mail, Loader2 } from "lucide-react";
 
 const STAGES = [
   { id: "t_minus_2", label: "2 days before" },
@@ -32,23 +34,38 @@ export default function AdminReminders() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
   const [copiedId, setCopiedId] = useState(null);
+  const [emailingId, setEmailingId] = useState(null);
+
+  const sendEmail = async (item) => {
+    setEmailingId(item.id);
+    try {
+      const res = await db.functions.invoke("sendReminderEmail", { reminder_id: item.id });
+      const data = res.data || {};
+      if (data.error) {
+        alert(data.error);
+        return;
+      }
+      setItems((prev) =>
+        prev.map((r) => (r.id === item.id ? { ...r, email_status: data.email_status, email_error: "" } : r))
+      );
+    } catch (e) {
+      alert(e?.response?.data?.error || "Could not send the email. Please try again.");
+    } finally {
+      setEmailingId(null);
+    }
+  };
 
   const load = async () => {
-    // Reminders are kept for 24 hours only — older ones are removed here.
-    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    await base44.entities.RepaymentReminder.deleteMany({ created_date: { $lt: cutoff } }).catch(() => {});
-
-    const res = await base44.entities.RepaymentReminder.list("-created_date", 200);
+    const res = await db.entities.RepaymentReminder.list("-created_date", 200);
     setItems(res);
     setLoading(false);
   };
 
   useEffect(() => {
-    (async () => {
-      // Generates today's reminders; emails only leave inside the 8–10 AM IST window.
-      try { await base44.functions.invoke("sendRepaymentReminders", {}); } catch (e) {}
-      load();
-    })();
+    load();
+    // New reminders created by the daily run show up here on their own.
+    const unsubscribe = db.entities.RepaymentReminder.subscribe(() => load());
+    return unsubscribe;
   }, []);
 
   const copy = async (item) => {
@@ -69,24 +86,15 @@ export default function AdminReminders() {
   const filtered = filter === "all" ? items : items.filter((i) => i.stage === filter);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="neu-card p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-bold text-slate-700 flex items-center gap-2">
-              <Bell className="w-4 h-4 text-sdl-orange" /> Automatic Repayment Reminders
-            </h3>
-            <p className="text-xs text-slate-500 mt-1">
-              Five reminders per loan — 2 days before, 1 day before, due date, 1 day overdue and 2 days overdue. Emails are sent
-              daily at 8:00 AM IST to the borrower's registered email; the WhatsApp text below is ready to copy and send.
-            </p>
-          </div>
-          <div className="flex gap-2 shrink-0">
-            <button onClick={load} title="Refresh" className="neu-btn w-10 h-10 rounded-xl flex items-center justify-center text-slate-500">
-              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-            </button>
-          </div>
-        </div>
+        <h3 className="text-sm font-bold text-slate-700 flex items-center gap-2">
+          <Bell className="w-4 h-4 text-sdl-orange" /> Today's Reminders
+        </h3>
+        <p className="text-xs text-slate-500 mt-1">
+          Five reminders per loan — 2 days before, 1 day before, due date, 1 day overdue and 2 days overdue. The WhatsApp
+          text is ready to copy and send; tap Email to send that reminder to the user right away.
+        </p>
       </div>
 
       <div className="flex gap-2 overflow-x-auto pb-1">
@@ -136,6 +144,18 @@ export default function AdminReminders() {
                     </button>
                     <button onClick={() => copy(item)} className="neu-btn h-9 px-3 rounded-xl text-slate-600 text-xs font-medium flex items-center gap-1">
                       {copiedId === item.id ? <><Check className="w-3.5 h-3.5 text-sdl-green" /> Copied</> : <><Copy className="w-3.5 h-3.5" /> Copy</>}
+                    </button>
+                    <button
+                      onClick={() => sendEmail(item)}
+                      disabled={!item.user_email || emailingId === item.id || item.email_status === "sent"}
+                      className={`${item.email_status === "sent" ? "bg-sdl-green" : "bg-sdl-orange"} h-9 px-3 rounded-xl text-white text-xs font-semibold flex items-center gap-1 shadow-lg disabled:opacity-80`}>
+                      {emailingId === item.id ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : item.email_status === "sent" ? (
+                        <><Check className="w-3.5 h-3.5" /> Delivered</>
+                      ) : (
+                        <><Mail className="w-3.5 h-3.5" /> Email</>
+                      )}
                     </button>
                   </div>
                 </div>

@@ -3,12 +3,14 @@ import NeuInput from "@/components/NeuInput";
 import { Calculator, TrendingUp, PiggyBank, Wallet } from "lucide-react";
 
 const MAX_MONTHS = 600;
+const MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 const inr = (value) => `₹${new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(Math.round(value || 0))}`;
 const inr2 = (value) => `₹${new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value || 0)}`;
 
 // Month 1: (x) * (1 + r). Month n: (previous total + x) * (1 + r)
-function buildSchedule(amount, months, rate) {
+// Rows are labelled by calendar month and year, starting from the chosen year.
+function buildSchedule(amount, months, rate, startYear) {
   const rows = [];
   let total = 0;
   for (let m = 1; m <= months; m++) {
@@ -17,7 +19,7 @@ function buildSchedule(amount, months, rate) {
     const closing = before * (1 + rate / 100);
     rows.push({
       month: m,
-      label: m === 1 ? "y" : `y${m - 1}`,
+      label: `${MONTH_NAMES[(m - 1) % 12]} ${startYear + Math.floor((m - 1) / 12)}`,
       opening,
       sip: amount,
       before,
@@ -28,19 +30,22 @@ function buildSchedule(amount, months, rate) {
   return rows;
 }
 
-const DEFAULTS = { amount: 1000, months: 5, rate: 18 };
+const CURRENT_YEAR = new Date().getFullYear();
+const YEAR_OPTIONS = Array.from({ length: 6 }, (_, i) => CURRENT_YEAR + i);
+const DEFAULTS = { amount: 1000, months: 5, rate: 18, startYear: CURRENT_YEAR + 1 };
 
 export default function SipCalculator() {
   const [amount, setAmount] = useState(DEFAULTS.amount);
   const [months, setMonths] = useState(DEFAULTS.months);
   const [rate, setRate] = useState(DEFAULTS.rate);
-  const [rows, setRows] = useState(() => buildSchedule(DEFAULTS.amount, DEFAULTS.months, DEFAULTS.rate));
+  const [startYear, setStartYear] = useState(DEFAULTS.startYear);
+  const [rows, setRows] = useState(() => buildSchedule(DEFAULTS.amount, DEFAULTS.months, DEFAULTS.rate, DEFAULTS.startYear));
 
   const calculate = () => {
     const a = Math.max(0, Number(amount) || 0);
     const n = Math.min(MAX_MONTHS, Math.max(1, Math.floor(Number(months) || 1)));
     const r = Number(rate) || 0;
-    setRows(buildSchedule(a, n, r));
+    setRows(buildSchedule(a, n, r, Number(startYear) || CURRENT_YEAR));
   };
 
   const invested = rows.reduce((s, r) => s + r.sip, 0);
@@ -57,7 +62,7 @@ export default function SipCalculator() {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div>
           <label className="block text-xs font-medium text-slate-500 mb-2 ml-1">Monthly SIP Amount (₹)</label>
           <NeuInput type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="1000" />
@@ -69,6 +74,18 @@ export default function SipCalculator() {
         <div>
           <label className="block text-xs font-medium text-slate-500 mb-2 ml-1">Monthly Growth Rate (%)</label>
           <NeuInput type="number" min={0} value={rate} onChange={(e) => setRate(e.target.value)} placeholder="18" />
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-slate-500 mb-2 ml-1">Starting Year</label>
+          <select
+            value={startYear}
+            onChange={(e) => setStartYear(Number(e.target.value))}
+            className="neu-input w-full h-12 px-3 text-sm text-slate-700"
+          >
+            {YEAR_OPTIONS.map((y) => (
+              <option key={y} value={y}>{y}</option>
+            ))}
+          </select>
         </div>
       </div>
 
