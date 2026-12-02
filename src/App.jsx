@@ -6,7 +6,6 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ScrollToTop from './components/ScrollToTop';
-import TrafficTracker from './components/TrafficTracker';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import NeuAppLoader from '@/components/NeuAppLoader';
 import { Navigate } from 'react-router-dom';
@@ -93,7 +92,6 @@ function App() {
             hosts it under /<repo>/, so routes follow Vite's base path. */}
         <Router basename={import.meta.env.BASE_URL.replace(/\/$/, "")}>
           <ScrollToTop />
-          <TrafficTracker />
           <AuthenticatedApp />
         </Router>
         <Toaster />

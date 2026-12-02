@@ -9,25 +9,13 @@ export function normalizeMobile(phone: string): string {
   return digits;
 }
 
-// Gateway API keys: the key saved by the admin in App Settings wins, the
-// platform secret is the fallback so an existing setup keeps working.
-export function smsKeysFrom(settings: any) {
-  const pick = (field: string, secret: string) =>
-    String(settings?.[field] || "").trim() || String(secrets.get(secret) || "").trim();
-  return {
-    fast2sms: pick("fast2sms_api_key", "FAST2SMS_API_KEY"),
-    twofactor: pick("twofactor_api_key", "TWO_FACTOR_API_KEY"),
-    renflair: pick("renflair_api_key", "RENFLAIR_API_KEY"),
-  };
-}
-
 // Sends one transactional SMS through Fast2SMS. Never throws.
-export async function sendSms(mobile: string, message: string, apiKeyInput?: string) {
+export async function sendSms(mobile: string, message: string) {
   const numbers = normalizeMobile(mobile);
   if (numbers.length !== 10) return { ok: false, error: "Invalid mobile number" };
 
-  const apiKey = String(apiKeyInput || "").trim();
-  if (!apiKey) return { ok: false, error: "Fast2SMS is not configured (add its API key in Admin → Settings → OTP Gateway)" };
+  const apiKey = secrets.get("FAST2SMS_API_KEY");
+  if (!apiKey) return { ok: false, error: "SMS is not configured (missing Fast2SMS key)" };
 
   // Links are not allowed on the transactional route — drop them before sending.
   const text = String(message || "").replace(/https?:\/\/\S+/gi, "").replace(/\s+/g, " ").trim().slice(0, 900);
@@ -50,7 +38,7 @@ export async function sendSms(mobile: string, message: string, apiKeyInput?: str
         return { ok: false, error: "Fast2SMS wallet balance is too low to send this SMS." };
       }
       if (/authorization key|authorization/i.test(detail)) {
-        return { ok: false, error: "The Fast2SMS API key is not valid. Please update it in Admin → Settings → OTP Gateway." };
+        return { ok: false, error: "The Fast2SMS API key is not valid. Please update it in Secrets." };
       }
       return { ok: false, error: String(detail || `SMS failed (${res.status})`).slice(0, 300) };
     }
@@ -67,12 +55,12 @@ export function otpGatewayFrom(settings: any): string {
 }
 
 // 2Factor voice OTP: its SMS route falls back to a call (DLT), so the VOICE endpoint is used.
-export async function send2FactorVoiceOtp(mobile: string, code: string, apiKeyInput?: string) {
+export async function send2FactorVoiceOtp(mobile: string, code: string) {
   const phone = normalizeMobile(mobile);
   if (phone.length !== 10) return { ok: false, error: "Invalid mobile number" };
 
-  const apiKey = String(apiKeyInput || "").trim();
-  if (!apiKey) return { ok: false, error: "2Factor is not configured (add its API key in Admin → Settings → OTP Gateway)" };
+  const apiKey = secrets.get("TWO_FACTOR_API_KEY");
+  if (!apiKey) return { ok: false, error: "2Factor is not configured (missing 2Factor API key)" };
 
   try {
     const url = `https://2factor.in/API/V1/${encodeURIComponent(apiKey)}/VOICE/+91${phone}/${encodeURIComponent(code)}`;
@@ -82,7 +70,7 @@ export async function send2FactorVoiceOtp(mobile: string, code: string, apiKeyIn
     const okStatus = String(data?.Status || "").toLowerCase() === "success";
     if (!res.ok || !okStatus) {
       if (/api key/i.test(detail)) {
-        return { ok: false, error: "The 2Factor API key is not valid. Please update it in Admin → Settings → OTP Gateway." };
+        return { ok: false, error: "The 2Factor API key is not valid. Please update it in Secrets." };
       }
       if (/credit|balance/i.test(detail)) {
         return { ok: false, error: "2Factor wallet balance is too low to send this OTP." };
@@ -96,12 +84,12 @@ export async function send2FactorVoiceOtp(mobile: string, code: string, apiKeyIn
 }
 
 // Sends a verification code by SMS through Renflair. Never throws.
-export async function sendRenflairOtp(mobile: string, code: string, apiKeyInput?: string) {
+export async function sendRenflairOtp(mobile: string, code: string) {
   const phone = normalizeMobile(mobile);
   if (phone.length !== 10) return { ok: false, error: "Invalid mobile number" };
 
-  const apiKey = String(apiKeyInput || "").trim();
-  if (!apiKey) return { ok: false, error: "Renflair is not configured (add its API key in Admin → Settings → OTP Gateway)" };
+  const apiKey = secrets.get("RENFLAIR_API_KEY");
+  if (!apiKey) return { ok: false, error: "Renflair is not configured (missing Renflair API key)" };
 
   try {
     const url = `https://sms.renflair.in/V1.php?API=${encodeURIComponent(apiKey)}&PHONE=${phone}&OTP=${encodeURIComponent(code)}`;
@@ -111,7 +99,7 @@ export async function sendRenflairOtp(mobile: string, code: string, apiKeyInput?
     const message = String(data?.message || "");
     if (!res.ok || status !== "SUCCESS") {
       if (/api key/i.test(message)) {
-        return { ok: false, error: "The Renflair API key is not valid. Please update it in Admin → Settings → OTP Gateway." };
+        return { ok: false, error: "The Renflair API key is not valid. Please update it in Secrets." };
       }
       if (/balance|credit|recharge/i.test(message)) {
         return { ok: false, error: "Renflair wallet balance is too low to send this OTP." };
@@ -125,10 +113,10 @@ export async function sendRenflairOtp(mobile: string, code: string, apiKeyInput?
 }
 
 // Sends a verification code through the selected gateway. Never throws.
-export async function sendOtpCode(mobile: string, code: string, gateway: string, keys?: any) {
-  if (gateway === "2factor") return send2FactorVoiceOtp(mobile, code, keys?.twofactor);
-  if (gateway === "renflair") return sendRenflairOtp(mobile, code, keys?.renflair);
-  return sendSms(mobile, `Your SDL verification code is ${code}. Valid for 10 minutes. Do not share it with anyone.`, keys?.fast2sms);
+export async function sendOtpCode(mobile: string, code: string, gateway: string) {
+  if (gateway === "2factor") return send2FactorVoiceOtp(mobile, code);
+  if (gateway === "renflair") return sendRenflairOtp(mobile, code);
+  return sendSms(mobile, `Your SDL verification code is ${code}. Valid for 10 minutes. Do not share it with anyone.`);
 }
 
 export function istToday() {

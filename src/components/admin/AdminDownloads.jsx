@@ -3,6 +3,7 @@ const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me
 import React, { useState, useEffect, useMemo } from "react";
 
 import { X, RefreshCw, Eye, MousePointerClick, Smartphone, Users, MapPin, Loader2 } from "lucide-react";
+import AppUpdateStatus from "@/components/admin/AppUpdateStatus";
 
 const PLATFORM_LABEL = { android: "Android APK", ios: "iOS", pwa: "Home screen" };
 
@@ -33,26 +34,32 @@ function tally(rows, pick) {
 export default function AdminDownloads({ onClose }) {
   const [downloads, setDownloads] = useState([]);
   const [visits, setVisits] = useState([]);
-  const [installedUsers, setInstalledUsers] = useState(0);
+  const [users, setUsers] = useState([]);
+  const [latestUpdate, setLatestUpdate] = useState(null);
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
     setLoading(true);
     try {
-      const [d, v, users] = await Promise.all([
+      const [d, v, allUsers, updates] = await Promise.all([
         db.entities.AppDownload.list("-created_date", 300).catch(() => []),
         db.entities.AppVisit.list("-created_date", 300).catch(() => []),
         db.entities.User.filter({ role: "user" }).catch(() => []),
+        db.entities.AppUpdate.filter({ is_active: true }, { sort: "-created_date", limit: 1 }).catch(() => null),
       ]);
       setDownloads(d || []);
       setVisits(v || []);
-      setInstalledUsers((users || []).filter((u) => u.app_installed).length);
+      setUsers(allUsers || []);
+      const latest = updates?.items ? updates.items[0] : Array.isArray(updates) ? updates[0] : null;
+      setLatestUpdate(latest || null);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => { load(); }, []);
+
+  const installedUsers = useMemo(() => users.filter((u) => u.app_installed).length, [users]);
 
   const stats = useMemo(() => [
     { icon: Eye, label: "Total Traffic", value: String(visits.length), hint: "app opens", color: "text-blue-600", bg: "bg-blue-100" },
@@ -139,16 +146,7 @@ export default function AdminDownloads({ onClose }) {
             </div>
           )}
 
-          <div>
-            <p className="text-xs font-bold text-slate-600 mb-2">App Update Installations (APK)</p>
-            {installedUsers === 0 ? (
-              <p className="text-[11px] text-slate-400 py-2">No user has installed the app yet.</p>
-            ) : (
-              <p className="text-[11px] text-slate-500">
-                {installedUsers} user{installedUsers === 1 ? "" : "s"} use the SDL app installed on their phone and receive app update popups.
-              </p>
-            )}
-          </div>
+          <AppUpdateStatus users={users} latest={latestUpdate} />
 
           <div>
             <p className="text-xs font-bold text-slate-600 mb-2">Recent Download Clicks</p>
