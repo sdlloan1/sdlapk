@@ -24,6 +24,16 @@ export default function ForceUpdateGate({ children }) {
   const installed = runningAsInstalledApp();
   const [checking, setChecking] = useState(installed);
   const [update, setUpdate] = useState(null);
+  const [packageName, setPackageName] = useState("");
+
+  // The Android package name lets the update button open the system uninstall
+  // screen for the old app before downloading the new one.
+  useEffect(() => {
+    if (!installed) return;
+    base44.entities.AppSettings.list()
+      .then((s) => setPackageName(String(s?.[0]?.android_package_name || "").trim()))
+      .catch(() => {});
+  }, [installed]);
 
   useEffect(() => {
     if (!installed) return;
@@ -47,6 +57,16 @@ export default function ForceUpdateGate({ children }) {
   if (!installed) return children;
   if (checking) return <NeuAppLoader label="Checking for updates..." />;
   if (!update) return children;
+
+  const isAndroid = /Android/i.test(window.navigator.userAgent || "");
+  const canUninstallFirst = isAndroid && !!packageName;
+
+  // Android asks "Do you want to uninstall this app?" — the web app cannot remove
+  // another app silently. As soon as the user confirms, the new download starts.
+  const uninstallThenInstall = () => {
+    window.location.href = `intent:#Intent;action=android.intent.action.DELETE;package=${encodeURIComponent(packageName)};end`;
+    setTimeout(() => { window.location.href = update.download_url; }, 2500);
+  };
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center px-5 bg-[#E8EAF2]">
@@ -75,17 +95,36 @@ export default function ForceUpdateGate({ children }) {
         <div className="neu-inset rounded-2xl p-3 mb-4 flex items-start gap-2" style={{ background: "rgba(255,140,66,0.12)" }}>
           <AlertTriangle className="w-4 h-4 text-sdl-orange shrink-0 mt-0.5" />
           <p className="text-xs text-slate-600 leading-relaxed">
-            Delete the existing SDL app from your phone first, then install the new version from the link.
+            {canUninstallFirst
+              ? "Tap the button below. Android will ask to remove the old SDL app — confirm it, and the new version's download starts automatically."
+              : "Delete the existing SDL app from your phone first, then install the new version from the link."}
           </p>
         </div>
 
-        <a
-          href={update.download_url}
-          target="_blank"
-          rel="noreferrer"
-          className="sdl-gradient w-full h-12 rounded-2xl text-white font-semibold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-95 transition-transform">
-          <Download className="w-4 h-4" /> Update now
-        </a>
+        {canUninstallFirst ? (
+          <>
+            <button
+              onClick={uninstallThenInstall}
+              className="sdl-gradient w-full h-12 rounded-2xl text-white font-semibold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-95 transition-transform">
+              <Download className="w-4 h-4" /> Remove old app &amp; install new
+            </button>
+            <a
+              href={update.download_url}
+              target="_blank"
+              rel="noreferrer"
+              className="w-full h-9 mt-2 rounded-xl text-slate-500 text-[11px] font-medium flex items-center justify-center">
+              Download the new version only
+            </a>
+          </>
+        ) : (
+          <a
+            href={update.download_url}
+            target="_blank"
+            rel="noreferrer"
+            className="sdl-gradient w-full h-12 rounded-2xl text-white font-semibold text-sm shadow-lg flex items-center justify-center gap-2 active:scale-95 transition-transform">
+            <Download className="w-4 h-4" /> Update now
+          </a>
+        )}
       </div>
     </div>
   );

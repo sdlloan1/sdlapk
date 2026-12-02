@@ -72,7 +72,7 @@ export default function AvatarPicker({ user, onClose, onSaved }) {
                     disabled={!!saving}
                     className={`relative rounded-full p-1.5 transition-transform active:scale-95 disabled:opacity-60 ${selected ? "neu-inset" : "neu-card-sm"}`}
                   >
-                    <Image src={a.url} alt={a.label} fittingType="fill" className="w-full aspect-square rounded-full overflow-hidden" />
+                    <Image src={a.url} alt={a.label} fittingType="fill" className="w-full aspect-square rounded-full overflow-hidden object-cover" />
                     {selected && (
                       <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-sdl-green flex items-center justify-center">
                         <Check className="w-3 h-3 text-white" />

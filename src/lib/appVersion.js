@@ -2,7 +2,7 @@
 // android/app/build.gradle: the installed app compares its own build against the
 // version published in Admin → App Update and stays locked until the user
 // installs a build at least as new.
-export const APP_VERSION = "1.0.14";
+export const APP_VERSION = "1.0.15";
 
 const parts = (value) =>
   String(value || "")

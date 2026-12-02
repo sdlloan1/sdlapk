@@ -6,6 +6,7 @@ import {
 } from "../../shared/reminderContent.ts";
 import { sendSms, normalizeMobile } from "../../shared/sms.ts";
 import { sendReminderEmail } from "../../shared/reminderMail.ts";
+import { sendPush } from "../../shared/push.ts";
 
 const IST = "Asia/Kolkata";
 const DEFAULT_WEBSITE = "https://shubhdhanlakshmi.in/";
@@ -153,6 +154,20 @@ export default async function (req) {
 
     if (records.length > 0) {
       await base44.asServiceRole.entities.RepaymentReminder.bulkCreate(records);
+
+      // Best-effort native push, so a reminder reaches the borrower even with the app closed.
+      await Promise.allSettled(
+        records
+          .filter((r) => r.user_id)
+          .slice(0, 50)
+          .map((r) =>
+            sendPush(base44, {
+              userId: r.user_id,
+              title: `Repayment ${r.stage_label}`,
+              content: `₹${r.total_payable} payable${r.due_date ? ` by ${r.due_date}` : ""}. Open SDL to repay.`,
+            })
+          )
+      );
     }
 
     // Automatic SMS to the borrower's mobile (Fast2SMS) — every reminder goes out by text.

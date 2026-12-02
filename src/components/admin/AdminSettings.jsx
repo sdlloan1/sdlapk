@@ -170,6 +170,17 @@ export default function AdminSettings() {
         <div className="space-y-4">
           <ApkUpload label="Android APK" value={settings.apk_android_url} onChange={(v) => update("apk_android_url", v)} />
           <ApkUpload label="iOS App File" value={settings.apk_ios_url} onChange={(v) => update("apk_ios_url", v)} />
+          <div className="neu-card p-4">
+            <label className="block text-xs font-medium text-slate-500 mb-2 ml-1">Android Package Name</label>
+            <NeuInput
+              value={settings.android_package_name || ""}
+              onChange={(e) => update("android_package_name", e.target.value)}
+              placeholder="com.shubhdhanlakshmi.sdl"
+            />
+            <p className="text-[10px] text-slate-400 mt-2">
+              Used by the in-app update button: it opens Android's uninstall screen for the old app first, then starts the new version's download. Leave empty to only download the new file.
+            </p>
+          </div>
           <div className="neu-inset-sm rounded-xl p-3">
             <p className="text-xs text-slate-500">Paste direct download links for the Android and iOS app files (the platform cannot store .apk/.ipa binaries). Users see a "Download App" option; if a link is empty, they'll see "Coming Soon".</p>
           </div>
