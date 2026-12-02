@@ -4,8 +4,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowRight, ArrowLeft, HandCoins, ShieldCheck, Users, Wallet, Sparkles, Download } from "lucide-react";
 import DownloadAppModal from "@/components/DownloadAppModal";
-
-const SDL_LOGO = "https://media.db.com/images/public/6a65ccde323b932e9e9dc990/b4f7eec46_b088026ec_play-store-icon.png";
+import { SDL_LOGO } from "@/lib/sdlUtils";
 
 const slides = [
   {
